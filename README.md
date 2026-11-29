@@ -7,11 +7,12 @@ A small Flask web application demonstrating doctor search, appointment requests,
 ## Features
 
 1. Doctor directory and specialization search
-2. Appointment booking with duplicate doctor/time-slot prevention
-3. Appointment status updates
-4. Demo invoice generation
-5. Notification centre
-6. JSON API for doctors and appointments
+2. Patient registration and sign-in with hashed passwords
+3. Appointment booking requiring sign-in, with duplicate-slot prevention
+4. Appointment status updates
+5. Demo invoice generation
+6. Notification centre
+7. JSON API for doctors and appointments
 
 ## Technology
 
@@ -29,6 +30,13 @@ python app.py
 
 Open http://127.0.0.1:5000
 
+You can register a patient account, or sign in with the seeded demo account:
+
+- Email: `patient@carepoint.demo`
+- Password: `demo123`
+
+Only signed-in patients can submit appointment requests. New accounts require a password of at least 8 characters.
+
 If you use macOS/Linux, activate the environment with `source .venv/bin/activate`.
 
 ## Run tests
@@ -37,7 +45,7 @@ If you use macOS/Linux, activate the environment with `source .venv/bin/activate
 pytest --cov=app --cov-report=term-missing
 ```
 
-Optional Selenium test: start the web application in one terminal, install Chrome and a compatible ChromeDriver, then in another terminal run:
+Selenium uses headless Chrome. Start the web application in one terminal, then in another terminal run:
 
 ```bash
 RUN_SELENIUM=1 pytest tests/test_selenium_example.py
@@ -46,8 +54,8 @@ RUN_SELENIUM=1 pytest tests/test_selenium_example.py
 ## Design patterns in this project
 
 - **Factory Method:** `patterns/user_factory.py` creates role-specific user objects.
-- **Facade:** `patterns/appointment_facade.py` offers a simplified booking workflow.
-- **Observer:** `patterns/observer.py` broadcasts appointment notifications to observers.
+- **Facade:** `patterns/appointment_facade.py` provides one interface for appointment booking.
+- **Observer:** `patterns/observer.py` broadcasts notifications to console and database observers.
 
 ## API
 

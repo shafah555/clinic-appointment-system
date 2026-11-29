@@ -1,14 +1,32 @@
 {% extends "base.html" %}{% block content %}
 <section class="hero p-4 p-md-5 rounded-4 mb-4">
- <div class="row align-items-center"><div class="col-md-8"><span class="eyebrow">CLINIC APPOINTMENT MANAGEMENT</span>
- <h1 class="display-5 fw-bold mt-2">Healthcare scheduling, made simple.</h1>
- <a class="btn btn-light btn-lg me-2" href="/book">Book an appointment</a><a class="btn btn-outline-light btn-lg" href="/doctors">Find a doctor</a>
+ <div class="row align-items-center"><div class="col-lg-8"><span class="eyebrow">CAREPOINT CLINIC</span>
+ <h1 class="display-5 fw-bold mt-2">Better care starts with a simple booking.</h1>
+ <p class="hero-copy mb-4">Find the right specialist, manage appointments, and keep every visit organized.</p>
+ <a class="btn btn-light btn-lg me-2 mb-2" href="/book">Book an appointment</a><a class="btn btn-outline-light btn-lg mb-2" href="/doctors">Find a doctor</a>
  </div><div class="col-md-4 text-center d-none d-md-block"><div class="hero-icon">✚</div></div></div>
 </section>
 <div class="row g-3 mb-4">
- {% for label, value in [('Doctors', doctors|length),('Recent appointments', appointments|length),('Project modules', 8)] %}
- <div class="col-md-4"><div class="stat-card"><div class="muted">{{ label }}</div><div class="stat">{{ value }}</div></div></div>{% endfor %}
+ {% for label, value, icon in [('Available doctors', doctors|length,'✚'),('Pending visits', pending_count,'◷'),('Confirmed visits', confirmed_count,'✓'),('Completed visits', completed_count,'✓')] %}
+ <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon">{{ icon }}</div><div class="muted">{{ label }}</div><div class="stat">{{ value }}</div></div></div>{% endfor %}
 </div>
-<div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4">Featured doctors</h2><a href="/doctors">View all →</a></div>
-<div class="row g-3">{% for d in doctors[:3] %}<div class="col-md-4"><div class="card doctor-card h-100"><div class="card-body"><div class="avatar">Dr</div><h5>{{ d.name }}</h5><p class="muted">{{ d.specialization }}</p><strong>৳{{ "%.0f"|format(d.fee) }}</strong> <span class="muted">/ consultation</span></div></div></div>{% else %}<p>No doctors yet. Run the database initializer.</p>{% endfor %}</div>
+<section class="mb-4">
+ <div class="d-flex justify-content-between align-items-center mb-3"><div><span class="section-kicker">QUICK ACCESS</span><h2 class="h4 mb-0">What would you like to do?</h2></div></div>
+ <div class="row g-3">
+  <div class="col-md-3"><a class="quick-card" href="/doctors"><span class="quick-icon">⌕</span><strong>Find a doctor</strong><small>Browse specialists</small></a></div>
+  <div class="col-md-3"><a class="quick-card" href="/appointments"><span class="quick-icon">▦</span><strong>Manage visits</strong><small>{{ appointments|length }} recent records</small></a></div>
+  <div class="col-md-3"><a class="quick-card" href="/billing"><span class="quick-icon">৳</span><strong>View billing</strong><small>৳{{ "%.0f"|format(paid_total) }} paid</small></a></div>
+  <div class="col-md-3"><a class="quick-card" href="/notifications"><span class="quick-icon">!</span><strong>Notifications</strong><small>{{ unread_count }} unread</small></a></div>
+ </div>
+</section>
+<div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 mb-0">Featured doctors</h2><a href="/doctors">View all →</a></div>
+<div class="row g-3">{% for d in doctors[:3] %}<div class="col-md-4"><div class="card doctor-card h-100"><div class="card-body"><div class="d-flex align-items-start justify-content-between"><div class="avatar">Dr</div><span class="availability">Available</span></div><h5>{{ d.name }}</h5><p class="muted mb-3">{{ d.specialization }}</p><div class="d-flex align-items-center justify-content-between"><div><strong>৳{{ "%.0f"|format(d.fee) }}</strong> <span class="muted">/ visit</span></div><a class="btn btn-sm btn-outline-primary" href="/book">Book</a></div></div></div></div>{% else %}<p>No doctors yet. Run <code>flask --app app init-db</code>.</p>{% endfor %}</div>
+<section class="recent-panel mt-4">
+ <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 mb-0">Recent appointments</h2><a href="/appointments">View schedule →</a></div>
+ <div class="row g-2">
+ {% for a in appointments[:4] %}
+ <div class="col-md-6"><div class="recent-row"><div><strong>{{ a.patient_name }}</strong><div class="small muted">{{ a.doctor.name }} · {{ a.appointment_date }} at {{ a.appointment_time }}</div></div><span class="status-pill status-{{ a.status|lower }}">{{ a.status }}</span></div></div>
+ {% else %}<p class="muted mb-0">No appointments have been booked yet.</p>{% endfor %}
+ </div>
+</section>
 {% endblock %}
