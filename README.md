@@ -42,13 +42,14 @@ If you use macOS/Linux, activate the environment with `source .venv/bin/activate
 ## Run tests
 
 ```bash
-pytest --cov=app --cov-report=term-missing
+python -m pytest --cov=app --cov-report=term-missing
 ```
 
 Selenium uses headless Chrome. Start the web application in one terminal, then in another terminal run:
 
-```bash
-RUN_SELENIUM=1 pytest tests/test_selenium_example.py
+```powershell
+$env:RUN_SELENIUM="1"
+python -m pytest tests/test_selenium_example.py -v
 ```
 
 ## Design patterns in this project
