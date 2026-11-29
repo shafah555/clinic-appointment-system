@@ -1,13 +1,24 @@
 import os
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from functools import wraps
+from urllib.parse import urlsplit
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, g, session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import UniqueConstraint
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from patterns.user_factory import UserFactory
 from patterns.appointment_facade import AppointmentFacade
-from patterns.observer import AppointmentSubject, ConsoleNotificationObserver
+from patterns.observer import AppointmentSubject, ConsoleNotificationObserver, DatabaseNotificationObserver
 
 db = SQLAlchemy()
+
+def login_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if g.user is None:
+            flash("Please sign in before booking an appointment.", "error")
+            return redirect(url_for("login", next=request.url))
+        return view(*args, **kwargs)
+    return wrapped_view
 
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -49,6 +60,70 @@ class Notification(db.Model):
     message = db.Column(db.String(250), nullable=False)
     status = db.Column(db.String(20), default="Unread")
 
+def seed_demo_data():
+    db.create_all()
+
+    demo_doctors = [
+        Doctor(name="Dr. Ayesha Rahman", specialization="Cardiology", fee=800),
+        Doctor(name="Dr. Tanvir Hasan", specialization="Dermatology", fee=600),
+        Doctor(name="Dr. Nusrat Jahan", specialization="Medicine", fee=500),
+        Doctor(name="Dr. Farhan Kabir", specialization="Pediatrics", fee=550),
+        Doctor(name="Dr. Samira Ahmed", specialization="Neurology", fee=750),
+        Doctor(name="Dr. Rehan Chowdhury", specialization="Orthopedics", fee=700),
+    ]
+    for doctor in demo_doctors:
+        if not Doctor.query.filter_by(name=doctor.name).first():
+            db.session.add(doctor)
+    db.session.flush()
+
+    if not User.query.filter_by(email="patient@carepoint.demo").first():
+        demo_patient = UserFactory.create(
+            "patient", "Demo Patient", "patient@carepoint.demo"
+        )
+        db.session.add(User(
+            name=demo_patient.name,
+            email=demo_patient.email,
+            password_hash=generate_password_hash("demo123"),
+            role=demo_patient.role,
+        ))
+
+    if Appointment.query.count() == 0:
+        ayesha = Doctor.query.filter_by(name="Dr. Ayesha Rahman").first()
+        tanvir = Doctor.query.filter_by(name="Dr. Tanvir Hasan").first()
+        nusrat = Doctor.query.filter_by(name="Dr. Nusrat Jahan").first()
+        farhan = Doctor.query.filter_by(name="Dr. Farhan Kabir").first()
+
+        appointments = [
+            Appointment(patient_name="Nadia Islam", patient_email="nadia@example.com",
+                        doctor=ayesha, appointment_date="2026-11-24", appointment_time="09:30",
+                        status="Confirmed"),
+            Appointment(patient_name="Rafiq Uddin", patient_email="rafiq@example.com",
+                        doctor=tanvir, appointment_date="2026-11-25", appointment_time="11:00",
+                        status="Pending"),
+            Appointment(patient_name="Mariam Akter", patient_email="mariam@example.com",
+                        doctor=nusrat, appointment_date="2026-11-26", appointment_time="14:30",
+                        status="Confirmed"),
+            Appointment(patient_name="Arman Hossain", patient_email="arman@example.com",
+                        doctor=farhan, appointment_date="2026-11-22", appointment_time="10:30",
+                        status="Completed"),
+        ]
+        db.session.add_all(appointments)
+        db.session.flush()
+
+        db.session.add_all([
+            Bill(appointment_id=appointments[0].id, amount=ayesha.fee, payment_status="Paid"),
+            Bill(appointment_id=appointments[2].id, amount=nusrat.fee, payment_status="Unpaid"),
+            Bill(appointment_id=appointments[3].id, amount=farhan.fee, payment_status="Paid"),
+        ])
+        db.session.add_all([
+            Notification(recipient="nadia@example.com",
+                         message="Appointment #1: Confirmed", status="Read"),
+            Notification(recipient="rafiq@example.com",
+                         message="Your appointment request is pending review", status="Unread"),
+        ])
+
+    db.session.commit()
+
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "assignment-demo-secret-change-me")
@@ -64,11 +139,37 @@ def create_app(test_config=None):
         app.config.update(test_config)
     db.init_app(app)
 
+    @app.before_request
+    def load_logged_in_user():
+        user_id = session.get("user_id")
+        g.user = db.session.get(User, user_id) if user_id is not None else None
+        if user_id is not None and g.user is None:
+            session.clear()
+
+    @app.context_processor
+    def inject_logged_in_user():
+        return {"logged_in_user": g.user}
+
     @app.route("/")
     def index():
         doctors = Doctor.query.order_by(Doctor.name).all()
         appointments = Appointment.query.order_by(Appointment.id.desc()).limit(5).all()
-        return render_template("index.html", doctors=doctors, appointments=appointments)
+        pending_count = Appointment.query.filter_by(status="Pending").count()
+        confirmed_count = Appointment.query.filter_by(status="Confirmed").count()
+        completed_count = Appointment.query.filter_by(status="Completed").count()
+        paid_total = db.session.query(db.func.coalesce(db.func.sum(Bill.amount), 0)).filter_by(
+            payment_status="Paid").scalar()
+        unread_count = Notification.query.filter_by(status="Unread").count()
+        return render_template(
+            "index.html",
+            doctors=doctors,
+            appointments=appointments,
+            pending_count=pending_count,
+            confirmed_count=confirmed_count,
+            completed_count=completed_count,
+            paid_total=paid_total,
+            unread_count=unread_count,
+        )
 
     @app.route("/doctors")
     def doctors():
@@ -78,22 +179,86 @@ def create_app(test_config=None):
             query = query.filter(Doctor.specialization.ilike(f"%{term}%"))
         return render_template("doctors.html", doctors=query.order_by(Doctor.name).all(), term=term)
 
+    @app.route("/register", methods=["GET", "POST"])
+    def register():
+        if g.user is not None:
+            return redirect(url_for("book"))
+
+        if request.method == "POST":
+            name = request.form.get("name", "").strip()
+            email = request.form.get("email", "").strip().lower()
+            password = request.form.get("password", "")
+
+            if not name or not email or not password:
+                flash("Please complete every field.", "error")
+            elif len(password) < 8:
+                flash("Password must be at least 8 characters.", "error")
+            elif User.query.filter_by(email=email).first():
+                flash("An account with that email already exists.", "error")
+            else:
+                user = User(
+                    name=name,
+                    email=email,
+                    password_hash=generate_password_hash(password),
+                    role="patient",
+                )
+                db.session.add(user)
+                db.session.commit()
+                session.clear()
+                session["user_id"] = user.id
+                flash("Your account has been created.", "success")
+                return redirect(url_for("book"))
+
+        return render_template("register.html")
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if g.user is not None:
+            return redirect(url_for("book"))
+
+        next_url = request.args.get("next") or request.form.get("next", "")
+        if request.method == "POST":
+            email = request.form.get("email", "").strip().lower()
+            password = request.form.get("password", "")
+            user = User.query.filter_by(email=email).first()
+
+            if user is None or not check_password_hash(user.password_hash, password):
+                flash("Invalid email or password.", "error")
+            else:
+                session.clear()
+                session["user_id"] = user.id
+                flash("You are signed in.", "success")
+                if next_url.startswith("/") and not next_url.startswith("//") and "\\" not in next_url:
+                    parsed_url = urlsplit(next_url)
+                    if not parsed_url.netloc and not parsed_url.scheme:
+                        return redirect(next_url)
+                return redirect(url_for("book"))
+
+        return render_template("login.html", next_url=next_url)
+
+    @app.post("/logout")
+    def logout():
+        session.clear()
+        flash("You are signed out.", "success")
+        return redirect(url_for("index"))
+
     @app.route("/book", methods=["GET", "POST"])
+    @login_required
     def book():
         doctors = Doctor.query.order_by(Doctor.name).all()
         if request.method == "POST":
-            name = request.form.get("patient_name", "").strip()
-            email = request.form.get("patient_email", "").strip()
             doctor_id = request.form.get("doctor_id", type=int)
             date = request.form.get("appointment_date", "")
             time = request.form.get("appointment_time", "")
             doctor = db.session.get(Doctor, doctor_id) if doctor_id else None
-            if not all([name, email, doctor, date, time]):
+            if not all([doctor, date, time]):
                 flash("Please complete every field.", "error")
                 return render_template("book.html", doctors=doctors)
-            facade = AppointmentFacade(db.session, notify)
             try:
-                appointment = facade.book(name, email, doctor, date, time)
+                facade = AppointmentFacade(db.session, notify)
+                appointment = facade.book(
+                    g.user.name, g.user.email, doctor, date, time
+                )
                 db.session.commit()
                 flash(f"Appointment #{appointment.id} created (Pending).", "success")
                 return redirect(url_for("appointments"))
@@ -157,43 +322,23 @@ def create_app(test_config=None):
 
     @app.cli.command("init-db")
     def init_db():
-        db.create_all()
-        if Doctor.query.count() == 0:
-            db.session.add_all([
-                Doctor(name="Dr. Ayesha Rahman", specialization="Cardiology", fee=800),
-                Doctor(name="Dr. Tanvir Hasan", specialization="Dermatology", fee=600),
-                Doctor(name="Dr. Nusrat Jahan", specialization="Medicine", fee=500),
-                Doctor(name="Dr. Farhan Kabir", specialization="Pediatrics", fee=550),
-            ])
-            db.session.commit()
-        print("Database initialized with demo doctors.")
+        seed_demo_data()
+        print("Database initialized with demo doctors, patients, appointments, bills, and notifications.")
 
     return app
 
 def notify(recipient, message):
     subject = AppointmentSubject()
     subject.attach(ConsoleNotificationObserver())
-    subject.attach(lambda_observer(recipient))
+    subject.attach(DatabaseNotificationObserver(
+        recipient,
+        lambda: db.session.add(Notification(recipient=recipient, message=message)),
+    ))
     subject.notify(message)
-    db.session.add(Notification(recipient=recipient, message=message))
-
-def lambda_observer(recipient):
-    class DatabaseNotificationObserver:
-        def update(self, message):
-            # Persistence is handled by notify() after the observers run.
-            pass
-    return DatabaseNotificationObserver()
 
 app = create_app()
 
 if __name__ == "__main__":
     with app.app_context():
-        db.create_all()
-        if Doctor.query.count() == 0:
-            db.session.add_all([
-                Doctor(name="Dr. Ayesha Rahman", specialization="Cardiology", fee=800),
-                Doctor(name="Dr. Tanvir Hasan", specialization="Dermatology", fee=600),
-                Doctor(name="Dr. Nusrat Jahan", specialization="Medicine", fee=500),
-            ])
-            db.session.commit()
+        seed_demo_data()
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", 5000)), debug=True)

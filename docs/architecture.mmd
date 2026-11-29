@@ -29,8 +29,13 @@ classDiagram
   class UserFactory
   class AppointmentFacade
   class AppointmentSubject
+  class DatabaseNotificationObserver
+  class ConsoleNotificationObserver
   Appointment "many" --> "1" Doctor
   Appointment "1" --> "0..1" Bill
   AppointmentFacade ..> Appointment
   UserFactory ..> User
-  AppointmentSubject ..> Notification
+  AppointmentFacade ..> AppointmentSubject
+  AppointmentSubject o--> ConsoleNotificationObserver
+  AppointmentSubject o--> DatabaseNotificationObserver
+  DatabaseNotificationObserver ..> Notification

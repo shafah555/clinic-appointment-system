@@ -15,7 +15,12 @@ Selected model: Agile Incremental. Explain why modules can be developed and test
 Include your UML class diagram, database/ER diagram, architecture diagram, and prototype screenshots. The implementation currently uses User, Doctor, Appointment, Bill and Notification database models. The role factory classes are demonstration domain objects.
 
 ## Chapter 5: Design patterns
-Explain Factory Method, Facade and Observer. For each: problem, implementation file, benefit and rejected alternative. Add screenshots of your own source code.
+Document three implemented patterns:
+- Factory Method (`patterns/user_factory.py`, creational): role-specific user objects. Rejected direct role `if/else` construction because it would spread object rules through the application.
+- Facade (`patterns/appointment_facade.py`, structural): a single booking workflow that checks availability and delegates notification. Rejected putting all workflow code into the Flask route because that reduced testability and reuse.
+- Observer (`patterns/observer.py`, behavioral): console and database notification updates after appointment events. Rejected direct notification calls because they create tight coupling and make adding channels harder.
+
+Add the UML class diagram from `docs/architecture.mmd` and explain one rejected alternative for each pattern.
 
 ## Chapter 6: Implementation
 Add screenshots of the home page, doctor list/search, booking form, appointments, billing and notifications. Explain the main routes and database persistence.
