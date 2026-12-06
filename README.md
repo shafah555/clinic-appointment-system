@@ -119,3 +119,9 @@ Main features:
 - Notification management
 
 The system helps clinics organize their daily appointment activities.
+<<<<<<< HEAD
+=======
+EOF
+>>>>>>> 4c9a4a4a324d145cdb530bb18e34bff048289da6
+
+Project Status: Development
