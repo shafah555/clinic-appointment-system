@@ -65,20 +65,20 @@ python -m pytest tests/test_selenium_example.py -v
 
 OpenAPI description: `openapi.yaml`. It can be viewed using https://editor.swagger.io/ by importing the file.
 
-## Deploy to GitHub
+## Git workflow and pull requests
 
-Create an empty GitHub repository, then run:
+This project is maintained at [shafah555/clinic-appointment-system](https://github.com/shafah555/clinic-appointment-system). For coursework changes, create a focused branch, make small commits with clear messages, run the tests, and open a pull request against `main`. Ask a different collaborator to review it; the author should not approve their own work.
 
 ```bash
-git init
-git add .
-git commit -m "Initial CarePoint clinic application"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
-git push -u origin main
+git switch main
+git pull --ff-only
+git switch -c docs/describe-your-change
+git add README.md
+git commit -m "Document local test workflow"
+git push -u origin docs/describe-your-change
 ```
 
-Replace the URL with your own repository URL.
+Open a pull request on GitHub and include the change summary and test results. For the review evidence, get one PR approved and merged, and have a separate PR receive a **Request changes** review; address the feedback in a follow-up commit and request re-review. Keep the actual review and follow-up visible in the PR rather than recording a self-review as evidence. See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for the review flow and merge-conflict resolution steps.
 
 ## Deploy to Render + Neon
 
