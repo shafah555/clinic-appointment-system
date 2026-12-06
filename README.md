@@ -106,3 +106,17 @@ This repository includes `vercel.json` and `api/index.py` as a basic Python serv
 ## Project report
 
 See `docs/REPORT_GUIDE.md` for the suggested report structure and screenshot checklist.
+
+## Project Overview
+
+CarePoint is a clinic appointment management system.
+
+Main features:
+- Doctor directory and specialization search
+- Patient registration and login
+- Appointment booking and management
+- Billing information
+- Notification management
+
+The system helps clinics organize their daily appointment activities.
+EOF
