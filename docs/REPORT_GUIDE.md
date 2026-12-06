@@ -34,7 +34,7 @@ Add the repository link, branch list, meaningful commits, one PR with an actual 
 ### Evidence currently in the repository
 
 - PR [#1](https://github.com/shafah555/clinic-appointment-system/pull/1) is merged, but it has no recorded reviews. Do not count it as an approved review.
-- No merge conflict resolution is recorded in the project documentation yet. Add the actual conflicted file(s), competing changes, resolution, and test result after resolving a real conflict.
+- A deliberate merge-conflict exercise was performed between `docs/review-evidence-workflow` and `demo/conflict-alternate`. Both branches changed the pull-request guidance paragraph in `README.md`, so Git reported a content conflict. The resolution combined the focused-branch and meaningful-commit guidance from one side with the test, PR-description, and independent-review guidance from the other. Validation after resolution: `git diff --check` passed and `python -m pytest` reported 14 passed and 2 skipped (the opt-in Selenium tests).
 - Complete the remaining PR review evidence with a collaborator; do not invent review activity or conflict details.
 
 ## Chapter 9: Self-directed learning
