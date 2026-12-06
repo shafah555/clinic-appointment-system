@@ -67,7 +67,7 @@ OpenAPI description: `openapi.yaml`. It can be viewed using https://editor.swagg
 
 ## Git workflow and pull requests
 
-This project is maintained at [shafah555/clinic-appointment-system](https://github.com/shafah555/clinic-appointment-system). For coursework changes, create a focused branch, make small commits with clear messages, run the tests, and open a pull request against `main`. Ask a different collaborator to review it; the author should not approve their own work.
+This project is maintained at [shafah555/clinic-appointment-system](https://github.com/shafah555/clinic-appointment-system). Use focused branches and meaningful commits, run the tests, and open a pull request against `main`. Ask another contributor to review the change before merging.
 
 ```bash
 git switch main
