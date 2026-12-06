@@ -29,7 +29,13 @@ Add screenshots of the home page, doctor list/search, booking form, appointments
 Explain RED-GREEN-REFACTOR. Add actual Pytest output, test cases, coverage report, mock usage and Selenium results. Do not invent test counts or coverage percentages.
 
 ## Chapter 8: Configuration management and CI
-Add repository link, branch list, meaningful commits, one accepted PR, one revised/rejected PR, a real merge conflict and its resolution, plus a GitHub Actions run.
+Add the repository link, branch list, meaningful commits, one PR with an actual approval, a separate PR with an actual **Request changes** review and follow-up, a real merge conflict and its resolution, plus a GitHub Actions run. Describe what happened and link to the PRs; a checklist or an unreviewed merged PR is not review evidence. See `docs/CONTRIBUTING.md` for the workflow.
+
+### Evidence currently in the repository
+
+- PR [#1](https://github.com/shafah555/clinic-appointment-system/pull/1) is merged, but it has no recorded reviews. Do not count it as an approved review.
+- A deliberate merge-conflict exercise was performed between `docs/review-evidence-workflow` and `demo/conflict-alternate`. Both branches changed the pull-request guidance paragraph in `README.md`, so Git reported a content conflict. The resolution combined the focused-branch and meaningful-commit guidance from one side with the test, PR-description, and independent-review guidance from the other. Validation after resolution: `git diff --check` passed and `python -m pytest` reported 14 passed and 2 skipped (the opt-in Selenium tests).
+- Complete the remaining PR review evidence with a collaborator; do not invent review activity or conflict details.
 
 ## Chapter 9: Self-directed learning
 Explain OpenAPI/Swagger. Import `openapi.yaml` into Swagger Editor, inspect and improve the specification, and document what you learned. The project includes a starter OpenAPI document, not a full interactive Swagger server.
